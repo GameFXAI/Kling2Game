@@ -3,6 +3,7 @@ import hashlib, json, re, secrets, struct, subprocess, sys
 from pathlib import Path
 import cv2 as cv
 import numpy as np
+from exporter import normalize
 from demo import mannequin, exercise
 
 ROOT = Path(__file__).resolve().parent
@@ -57,7 +58,7 @@ def new_project(source=None,rig=None,start=0,seconds=8):
             "fps=24,scale='min(1280,iw)':'min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
             '-c:v','libx264','-preset','veryfast','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',str(dest)]
         subprocess.run(cmd,check=True,timeout=240)
-    actor=rig if rig is not None else mannequin()
+    actor=normalize(rig) if rig is not None else mannequin()
     edges=inspect(actor)
     (job/'actor.glb').write_bytes(actor)
     cap=cv.VideoCapture(str(dest))
@@ -82,6 +83,7 @@ def new_project(source=None,rig=None,start=0,seconds=8):
 
 
 def replace_rig(job,data):
+    data=normalize(data)
     model=inspect(data)
     spec=read(job/'project.json')
     spec.update(edges=model,rig='Imported GLB')
@@ -95,7 +97,10 @@ def replace_rig(job,data):
 def save(job,changes):
     spec=read(job/'project.json')
     for k in ('keys','cuts','views','mapping','sky','ground','sparks','events'):
-        if k in changes:spec[k]=changes[k]
+        if k in changes:
+            if k in ('keys','cuts','mapping') and changes[k]!=spec.get(k):
+                spec.pop('take',None)
+            spec[k]=changes[k]
     for k in ('cuts','events','views'):
         if not all(isinstance(n,int) and 0<=n<spec['frames'] for n in spec[k]):
             raise ValueError('Frame outside this shot')

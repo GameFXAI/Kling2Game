@@ -89,10 +89,13 @@ export function stage(canvas){
  }})
  window.addEventListener('keyup',e=>keys.delete(e.code))
  window.addEventListener('blur',()=>keys.clear())
+ const arrow=new T.ArrowHelper(new T.Vector3(0,0,-1),new T.Vector3(),.81,0xd4ff71,.28,.25)
+ scene.add(arrow)
  const dir=new T.Vector3()
  function render(frame,dt){
   if(!project||!model)return
   elapsed+=dt
+  arrow.visible=game
   let age
   if(game){
    dir.set(+keys.has('KeyD')-keys.has('KeyA'),0,+keys.has('KeyS')-keys.has('KeyW')).normalize()
@@ -105,6 +108,8 @@ export function stage(canvas){
     score++;burst=elapsed
     target.position.set(4*Math.sin(score*2),.78,4*Math.cos(score*2))
    }
+   arrow.position.copy(actor.position);arrow.position.y=.08
+   arrow.setDirection(dir.subVectors(target.position,actor.position).setY(0).normalize())
    frame=Math.floor(elapsed*24)%project.frames;age=elapsed-burst
   }else{
    const previous=project.events.filter(x=>x<=frame)

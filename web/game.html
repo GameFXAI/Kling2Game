@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,"><title>Ring Run • Kling2Game</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#111719;color:#fff;font:17px system-ui}canvas{display:block;width:100vw;height:100dvh}aside,footer{position:fixed;left:4%;padding:13px 20px;background:#0b1417d9;border-radius:12px}aside{top:5%}b{color:#cff676}footer{bottom:4%;font-size:14px}button{background:#cff676;color:#141813;font-weight:700;border:0;border-radius:6px;padding:8px;cursor:pointer}</style>
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script></head><body>
+<canvas></canvas><aside>RING RUN &nbsp; / &nbsp; <b>Loading…</b></aside><footer>WASD to move &nbsp; • &nbsp; Space for a burst &nbsp; <button>Restart</button></footer>
+<script type="module">
+import {stage} from './stage.js'
+const game=stage(document.querySelector('canvas')),score=document.querySelector('b')
+const config=await (await fetch('./scene.json')).json()
+await game.load(config,'./actor.glb')
+let last=0,start=0
+function reset(){game.toggle(true);start=performance.now()}
+document.querySelector('button').onclick=reset
+function tick(t){
+ const n=game.render(0,Math.min(.06,(t-last)/1000))
+ if(n<5){score.textContent=n+' / 5 rings';requestAnimationFrame(tick)}
+ else {score.textContent='Finished in '+((t-start)/1000).toFixed(1)+' seconds';document.querySelector('button').onclick=()=>location.reload()}
+ last=t
+}
+reset();requestAnimationFrame(tick)
+</script></body></html>

@@ -127,6 +127,14 @@ async function open(data){
   const stats=await fetch(folder+'quality.json').then(r=>r.json())
   track=(await fetch(folder+'motion.json').then(r=>r.json())).frames
   $('download').href=folder+'animated.glb'
+  const zip=document.createElement('button');zip.textContent='Export game ZIP ↓'
+  zip.onclick=job(async()=>{
+   if(dirty)throw Error('Rebuild motion to include your new keys or rig mapping.')
+   const {file}=await post('game?id='+p.id,settings())
+   const link=document.createElement('a');link.href=path()+file;link.download=file;link.click()
+   note('Game exported. Extract the ZIP and open README.txt for local play.')
+  })
+  $('quality').append(zip)
   const q=document.createElement('p')
   q.textContent=stats.tracked+' animated bones • '+stats.lost.length+' frames with tracking losses • '+p.take
   $('quality').append(q)

@@ -1,3 +1,5 @@
+import zipfile
+from exporter import game_zip, normalize
 import unittest,tempfile,struct,json
 from pathlib import Path
 from unittest.mock import patch
@@ -33,9 +35,36 @@ class Pipeline(unittest.TestCase):
         other=app.solve(project,dict(mapping=mapping,cuts=[]))
         self.assertNotEqual(other['take'],clip['take'])
         self.assertEqual((base/'animated.glb').read_bytes(),glb)
+        package=game_zip(project,other)
+        with zipfile.ZipFile(project/package['file']) as bundle:
+            self.assertTrue({'actor.glb','index.html','stage.js','scene.json','three/LICENSE'}<=set(bundle.namelist()))
+            self.assertNotIn('shot.mp4',bundle.namelist())
+            self.assertEqual(bundle.read('actor.glb'),(project/other['take']/'animated.glb').read_bytes())
+        self.assertIn('take',app.save(project,dict(events=[4])))
+        changed=app.save(project,dict(cuts=[9]))
+        self.assertNotIn('take',changed)
+        with self.assertRaises(ValueError):game_zip(project,changed)
         spec=app.replace_rig(project,mannequin())
         self.assertNotIn('mapping',spec)
         self.assertNotIn('take',spec)
+
+    def test_matrix_rig(self):
+        raw=mannequin()
+        size=struct.unpack_from('<I',raw,12)[0]
+        doc=json.loads(raw[20:20+size])
+        binary=raw[20+size:]
+        node=doc['nodes'][0]
+        x,y,z=node.pop('translation')
+        node['matrix']=[1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]
+        meta=json.dumps(doc).encode()
+        meta+=b' '*(-len(meta)%4)
+        matrix_rig=struct.pack('<4sIII4s',b'glTF',2,20+len(meta)+len(binary),len(meta),b'JSON')+meta+binary
+        result=normalize(matrix_rig)
+        self.assertEqual(app.inspect(result),app.inspect(raw))
+        self.assertTrue(result.endswith(binary))
+        m=json.loads(result[20:20+struct.unpack_from('<I',result,12)[0]])
+        self.assertEqual(m['nodes'][0]['translation'],[x,y,z])
+        self.assertNotIn('matrix',m['nodes'][0])
 
     def test_import(self):
         example=app.new_project()

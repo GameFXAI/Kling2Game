@@ -3,6 +3,7 @@ from pathlib import Path
 import argparse, json, mimetypes, re, secrets, shutil, subprocess, tempfile, threading, webbrowser
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs
+from exporter import game_zip
 from pipeline import ROOT,WORK,read,new_project,replace_rig,solve,save
 
 TOKEN=secrets.token_urlsafe(24)
@@ -37,7 +38,7 @@ class App(BaseHTTPRequestHandler):
             f=ROOT/'web'/('index.html' if url=='/' else url[1:])
         elif re.fullmatch('/three/(?:build|examples/jsm)/[a-zA-Z0-9_./-]+[.]js',url) and '..' not in url:
             f=ROOT/'node_modules'/'three'/url[7:]
-        elif re.fullmatch('/work/[a-f0-9]{12}/(project.json|actor.glb|shot.mp4|take-[a-f0-9]{8}/(animated.glb|quality.json|take.clip.json|motion.json))',url):
+        elif re.fullmatch('/work/[a-f0-9]{12}/(project.json|actor.glb|shot.mp4|Ring-Run.zip|take-[a-f0-9]{8}/(animated.glb|quality.json|take.clip.json|motion.json))',url):
             f=ROOT/url[1:]
         else:return self.send_error(404)
         if not f.is_file():return self.send_error(404)
@@ -90,6 +91,7 @@ class App(BaseHTTPRequestHandler):
                     data=self.rfile.read(size)
                     if path.path=='/rig':result=replace_rig(job,data)
                     elif path.path=='/solve':result=solve(job,json.loads(data))
+                    elif path.path=='/game':result=game_zip(job,save(job,json.loads(data)))
                     elif path.path=='/save':result=save(job,json.loads(data))
                     else:return self.send_error(404)
             self.reply(200,result)
