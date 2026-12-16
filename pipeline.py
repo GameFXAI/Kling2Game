@@ -75,7 +75,7 @@ def new_project(source=None,rig=None,start=0,seconds=8):
     samples=np.median(palette,axis=0)
     def color(band):
         return '#'+bytes(np.median(band,axis=(0,1)).astype('uint8')[::-1]).hex()
-    spec=dict(id=job.name,frames=n,fps=24,start=start,keys=keys,cuts=cuts,views=[],
+    spec=dict(id=job.name,frames=n,fps=24,start=start,keys=keys,cuts=cuts,views=[],holds=[],cape=False,
         sky=color(samples[:9]),ground=color(samples[-9:]),sparks='#ffbe68',events=[46] if keys else [],
         rig='Imported GLB' if rig else 'Training rig',edges=edges,example=source is None)
     dump(job/'project.json',spec)
@@ -86,7 +86,7 @@ def replace_rig(job,data):
     data=normalize(data)
     model=inspect(data)
     spec=read(job/'project.json')
-    spec.update(edges=model,rig='Imported GLB')
+    spec.update(edges=model,rig='Imported GLB',cape=False)
     spec.pop('mapping',None);spec.pop('take',None)
     (job/'input.tmp').write_bytes(data)
     (job/'input.tmp').replace(job/'actor.glb')
@@ -96,7 +96,7 @@ def replace_rig(job,data):
 
 def save(job,changes):
     spec=read(job/'project.json')
-    for k in ('keys','cuts','views','mapping','sky','ground','sparks','events'):
+    for k in ('keys','cuts','views','mapping','sky','ground','sparks','events','holds','cape'):
         if k in changes:
             if k in ('keys','cuts','mapping') and changes[k]!=spec.get(k):
                 spec.pop('take',None)
@@ -104,6 +104,12 @@ def save(job,changes):
     for k in ('cuts','events','views'):
         if not all(isinstance(n,int) and 0<=n<spec['frames'] for n in spec[k]):
             raise ValueError('Frame outside this shot')
+    previous=-1
+    for start,end in sorted(spec.get('holds',[])):
+        if not (type(start)==type(end)==int and previous<start<end<spec['frames']) or any(start<n<=end for n in spec['cuts']):
+            raise ValueError('Holds must stay within one shot without overlaps.')
+        previous=end
+    if not isinstance(spec.get('cape',False),bool):raise ValueError('Invalid cape setting')
     if not all(re.fullmatch('#[a-fA-F0-9]{6}',spec[k]) for k in ('sky','ground','sparks')):
         raise ValueError('Expected hexadecimal colors')
     dump(job/'project.json',spec)

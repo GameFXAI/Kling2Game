@@ -12,6 +12,7 @@ for(const [side,label] of [['L','Left'],['R','Right']]){
  }
 }
 for(const k of joints)$('point').add(new Option((k.endsWith('L')?'Left ':'Right ')+k.slice(0,-1),k))
+let holdStart=null
 let p,track=[],game=false,busy=false,last=0,dirty=false
 function note(t){$('status').textContent=t}
 function job(fn){return async e=>{
@@ -72,6 +73,10 @@ function view(n){
 }
 function markers(){
  $('timeline').replaceChildren()
+ for(const [a,b] of p.holds??[]){
+  const el=document.createElement('button');el.textContent='Hold '+a+'–'+b
+  el.onclick=()=>seek(a);$('timeline').append(el)
+ }
  for(const [label,keys] of [['Cut',p.cuts],['Burst',p.events],['Key',Object.keys(p.keys)]]){
   for(const f of keys){
    const b=document.createElement('button');b.textContent=label+' · '+f
@@ -112,7 +117,8 @@ function mode(on){
  $('tag').textContent='LIVE 3D';scene.toggle(on)
 }
 async function open(data){
- p=data;track=[];dirty=false
+ holdStart=null;$('hold').textContent='Start hold'
+ p=data;p.holds??=[];track=[];dirty=false
  $('welcome').hidden=true;$('studio').hidden=false
  recent(p.id);$('history').value=p.id
  $('name').textContent='SHOT / '+p.id+'   •   24 FPS'
@@ -185,6 +191,9 @@ async function open(data){
   video.src=path()+'shot.mp4'
  })
  await Promise.all([ready,scene.load(p,p.take?folder+'animated.glb':path()+'actor.glb')])
+ $('cape').disabled=!scene.hasCape()
+ $('cape').checked=!!p.cape&&scene.hasCape()
+ $('capeHint').textContent=scene.hasCape()?'Use on rigs without an existing cloak.':'Requires Mixamo LeftArm and RightArm joints or the training rig.'
  canvas.width=video.videoWidth;canvas.height=video.videoHeight
  $('pair').style.setProperty('--aspect',canvas.width+'/'+canvas.height)
  seek(0);mode(false)
@@ -197,7 +206,7 @@ $('rig').onchange=job(async e=>{
 })
 $('history').onchange=job(async e=>{if(e.target.value)await open(await fetch('/work/'+e.target.value+'/project.json').then(r=>r.json()))})
 $('new').onclick=()=>{video.pause();$('studio').hidden=true;$('welcome').hidden=false;$('history').value='';game=false;note('')}
-$('save').onclick=job(async()=>{p=await post('save?id='+p.id,settings());note('Saved locally. '+(dirty?'Track again to update the animation.':''))})
+$('save').onclick=job(async()=>{p=await post('save?id='+p.id,settings());scene.paint(p);note('Saved locally. '+(dirty?'Track again to update the animation.':''))})
 async function solve(){
  video.pause();note('Tracking joints and baking the rig…')
  const data=await post('solve?id='+p.id,settings());await open(data)
@@ -220,11 +229,31 @@ for(const [button,key] of [['cut','cuts'],['burst','events'],['viewKey','views']
   if(p[key].includes(f))p[key]=p[key].filter(x=>x!==f)
   else p[key].push(f)
   if(key==='views'){$('views').replaceChildren();p.views.forEach(view)}
-  if(key==='cuts')dirty=true
+  if(key==='cuts'){dirty=true;p.holds=p.holds.filter(([a,b])=>!p.cuts.some(n=>a<n&&n<=b))}
   markers();display(f)
  }
 }
 for(const key of ['sky','ground','sparks'])$(key).oninput=e=>{p[key]=e.target.value;scene.paint(p)}
+$('cape').onchange=()=>{p.cape=$('cape').checked;scene.paint(p)}
+$('hold').onclick=()=>{
+ video.pause()
+ const f=+$('seek').value
+ if(holdStart===null){
+  holdStart=f;$('hold').textContent='End hold'
+  note('Choose the final frozen frame. Remove hold cancels.');return
+ }
+ const a=Math.min(f,holdStart),b=Math.max(f,holdStart)
+ if(a===b||p.cuts.some(n=>n>a&&n<=b)||p.holds.some(([x,y])=>a<=y&&b>=x)){
+  note('Choose distinct frames within a single shot, outside other holds.');return
+ }
+ p.holds.push([a,b]);holdStart=null;$('hold').textContent='Start hold'
+ markers();scene.paint(p);note('Hold set. Save to keep the preview timing.')
+}
+$('release').onclick=()=>{
+ const f=+$('seek').value
+ if(holdStart===null)p.holds=p.holds.filter(([a,b])=>f<a||f>b)
+ holdStart=null;$('hold').textContent='Start hold';markers();scene.paint(p);note('Save to keep preview changes.')
+}
 function mark(pt){
  video.pause()
  const f=+$('seek').value,name=$('point').value

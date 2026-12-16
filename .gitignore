@@ -8,3 +8,4 @@ __pycache__/
 *.glb
 *.blend*
 .DS_Store
+review/

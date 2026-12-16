@@ -28,9 +28,10 @@ def game_zip(job,spec):
     with zipfile.ZipFile(job/'game.tmp','w',zipfile.ZIP_DEFLATED,compresslevel=2) as z:
         z.write(take/'animated.glb','actor.glb')
         z.write(ROOT/'web/game.html','index.html')
+        z.write(ROOT/'web/cape.js','cape.js')
         z.write(ROOT/'web/stage.js','stage.js')
         z.write(ROOT/'LICENSE','LICENSE')
-        z.writestr('scene.json',json.dumps({k:spec[k] for k in ['frames','fps','sky','ground','sparks','events']}))
+        z.writestr('scene.json',json.dumps({**{k:spec[k] for k in ['frames','fps','sky','ground','sparks','events']},'cape':spec.get('cape',False)}))
         z.writestr('README.txt','Extract all files. In this folder run python -m http.server 8080 --bind 127.0.0.1 and open http://127.0.0.1:8080/ in a browser. WASD to move, Space for a burst. Collect five rings. Model rights are separate from the source license.')
         for name in ['LICENSE','build/three.module.js','build/three.core.js','examples/jsm/loaders/GLTFLoader.js',
                      'examples/jsm/controls/OrbitControls.js','examples/jsm/utils/BufferGeometryUtils.js',

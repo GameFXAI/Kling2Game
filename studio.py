@@ -34,7 +34,7 @@ class App(BaseHTTPRequestHandler):
         if url=='/projects':
             items=sorted(WORK.glob('*/project.json'),key=lambda f:f.stat().st_mtime,reverse=True)
             return self.reply(200,dict(token=TOKEN,projects=[p.parent.name for p in items]))
-        if url in ('/','/app.js','/stage.js','/style.css'):
+        if url in ('/','/app.js','/stage.js','/cape.js','/style.css'):
             f=ROOT/'web'/('index.html' if url=='/' else url[1:])
         elif re.fullmatch('/three/(?:build|examples/jsm)/[a-zA-Z0-9_./-]+[.]js',url) and '..' not in url:
             f=ROOT/'node_modules'/'three'/url[7:]

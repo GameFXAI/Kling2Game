@@ -24,7 +24,7 @@
 <div id="world"><small id="tag">LIVE 3D</small><canvas id="view"></canvas></div></div>
 <div class="transport"><button id="play">Play</button><button id="prev" aria-label="Previous frame">‹</button><input id="seek" aria-label="Frame" type="range" min="0" value="0"><button id="next" aria-label="Next frame">›</button><output id="frame"></output></div>
 <div id="actions"><button id="cut">Mark cut</button><button id="burst">Add burst</button><button id="viewKey">Save view</button><button id="reset">Reset camera</button></div>
-<div id="timeline"></div><p id="guide">Drag in 3D to orbit. Click the reference to mark the selected joint. Arrow keys step one frame.</p>
+<div class="line"><button id="hold">Start hold</button><button id="release">Remove hold</button></div><div id="timeline"></div><p id="guide">Drag in 3D to orbit. Click the reference to mark the selected joint. Arrow keys step one frame.</p>
 <div id="quality"></div>
 </div>
 <aside>
@@ -37,6 +37,8 @@
 <select id="point" aria-label="Joint"></select><div class="line"><button id="hide">Occluded</button><button id="remove">Clear key</button></div>
 <details><summary>Rig mapping</summary><div id="mapping"></div></details>
 <button id="solve" class="primary">Track &amp; animate →</button></details>
-<details open><summary>03 &nbsp; World</summary><div class="line"><label>Sky<input id="sky" type="color"></label><label>Field<input id="ground" type="color"></label><label>Burst<input id="sparks" type="color"></label></div></details>
+<details open><summary>03 &nbsp; World</summary><div class="line"><label>Sky<input id="sky" type="color"></label><label>Field<input id="ground" type="color"></label><label>Burst<input id="sparks" type="color"></label></div>
+<label><input type="checkbox" id="cape"> Shoulder cape</label><p id="capeHint">Use on rigs without an existing cloak.</p>
+<p>For a time stop, choose Start hold and scrub to the last frozen frame. Choose End hold. Holds affect Compare only.</p></details>
 </aside></section></section>
 <p id="status" role="status"></p></main></body></html>

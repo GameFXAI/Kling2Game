@@ -1,3 +1,4 @@
+import {mantle,shotFrame} from './cape.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
@@ -42,7 +43,7 @@ export function stage(canvas){
  actor.add(sparks)
  const target=new T.Mesh(new T.TorusGeometry(.45,.065,8,48),new T.MeshStandardMaterial({color:0xddff88,emissive:0x6a741a}))
  target.visible=false;scene.add(target)
- let root,model,mixer,action,project,game=false,score=0,elapsed=0,burst=-10
+ let cape,root,model,mixer,action,project,game=false,score=0,elapsed=0,burst=-10
  function reset(){
   camera.position.set(0,1.2,Math.max(3.9,3.55/camera.aspect))
   orbit.target.set(0,.94,0);orbit.update()
@@ -96,6 +97,7 @@ export function stage(canvas){
  }
  async function load(p,url){
   const gltf=await new GLTFLoader().loadAsync(url)
+  cape?.dispose()
   if(root){
    actor.remove(root)
    root.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of [o.material].flat()){m.map?.dispose();m.dispose()}}})
@@ -108,6 +110,7 @@ export function stage(canvas){
   mixer=new T.AnimationMixer(model)
   action=gltf.animations[0]&&mixer.clipAction(gltf.animations[0])
   if(action)action.setLoop(T.LoopOnce,1).play(),action.clampWhenFinished=true
+  cape=mantle(actor,model)
   findLegs(gltf.animations[0]);paint(p);resize();reset()
  }
  function toggle(on){
@@ -152,10 +155,12 @@ export function stage(canvas){
    arrow.setDirection(dir.subVectors(target.position,actor.position).setY(0).normalize())
    frame=Math.floor(elapsed*24)%project.frames;age=elapsed-burst
   }else{
+   frame=shotFrame(frame,project.holds)
    const previous=project.events.filter(x=>x<=frame)
    age=previous.length?(frame-Math.max(...previous))/24:10
   }
   if(action){action.reset().play();mixer.setTime(frame/24)}
+  cape?.update(frame,project.cape)
   ring.visible=sparks.visible=age>=0&&age<1
   if(ring.visible){
    ring.scale.setScalar(.12+age*3.2);ring.material.opacity=1-age
@@ -168,5 +173,5 @@ export function stage(canvas){
   renderer.render(scene,camera)
   return score
  }
- return {load,paint,toggle,render,reset}
+ return {load,paint,toggle,render,reset,hasCape:()=>!!cape}
 }
