@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kling2Game • Local studio</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css">
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module" src="/app.js"></script></head>
+<body>
+<header><strong><i>◈</i> Kling<span>2</span>Game</strong><small>LOCAL STUDIO</small>
+<select id="history" aria-label="Recent projects"><option value="">Recent projects</option></select>
+<button id="new">New shot</button></header>
+<main>
+<section id="welcome">
+<div><small>01 &nbsp; / &nbsp; SOURCE FOOTAGE</small>
+<h1>Take the shot<br>into <em>3D.</em></h1>
+<p>Pick a short shot with visible hands and feet. Bring a rigged GLB or start with the training rig. Media stays on this computer.</p>
+<button id="demo">Try the four-second example ↗</button></div>
+<form id="upload"><label class="drop">Choose a video<input type="file" id="file" accept="video/*" required></label>
+<div class="line"><label>Start in seconds<input id="start" type="number" step=".01" min="0" value="0"></label>
+<label>Length in seconds<input id="duration" type="number" step=".01" min=".15" max="60" value="8"></label></div>
+<button class="primary">Import shot →</button><p>MP4 or MOV recommended. The working copy is silent at 24 fps.</p></form></section>
+<section id="studio" hidden>
+<nav><small id="name"></small><button id="review" class="selected">Compare</button><button id="game">Playtest</button><button id="save">Save</button><a id="download" hidden download>Animated GLB ↓</a></nav>
+<section id="grid"><div id="workspace">
+<div id="pair"><div id="source"><small>REFERENCE</small><video id="video" muted playsinline preload="auto"></video><canvas id="marks"></canvas></div>
+<div id="world"><small id="tag">LIVE 3D</small><canvas id="view"></canvas></div></div>
+<div class="transport"><button id="play">Play</button><button id="prev" aria-label="Previous frame">‹</button><input id="seek" aria-label="Frame" type="range" min="0" value="0"><button id="next" aria-label="Next frame">›</button><output id="frame"></output></div>
+<div id="actions"><button id="cut">Mark cut</button><button id="burst">Add burst</button><button id="viewKey">Save view</button><button id="reset">Reset camera</button></div>
+<div id="timeline"></div><p id="guide">Drag in 3D to orbit. Click the reference to mark the selected joint. Arrow keys step one frame.</p>
+<div id="quality"></div>
+</div>
+<aside>
+<details open><summary>01 &nbsp; Character</summary>
+<p id="rigName"></p><label class="button">Import rigged GLB<input type="file" hidden id="rig" accept=".glb"></label>
+<p>Save front, side and back frames below. Crop the same character from each view, then use Tripo to generate and auto-rig it.</p>
+<div id="views"></div><a href="https://tripo.pxf.io/DW7DBb?p.invite_code=344M7N" rel="noopener noreferrer sponsored" target="_blank">Tripo Studio ↗</a> <small>REFERRAL</small></details>
+<details open><summary>02 &nbsp; Motion</summary>
+<p>Mark both ends of a limb. Left and right belong to the actor. Re-mark after a cut or tracking loss.</p>
+<select id="point" aria-label="Joint"></select><div class="line"><button id="hide">Occluded</button><button id="remove">Clear key</button></div>
+<details><summary>Rig mapping</summary><div id="mapping"></div></details>
+<button id="solve" class="primary">Track &amp; animate →</button></details>
+<details open><summary>03 &nbsp; World</summary><div class="line"><label>Sky<input id="sky" type="color"></label><label>Field<input id="ground" type="color"></label><label>Burst<input id="sparks" type="color"></label></div></details>
+</aside></section></section>
+<p id="status" role="status"></p></main></body></html>

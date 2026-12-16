@@ -1,0 +1,10 @@
+node_modules/
+work/
+.venv/
+.env*
+__pycache__/
+*.pyc
+*.mp4
+*.glb
+*.blend*
+.DS_Store
