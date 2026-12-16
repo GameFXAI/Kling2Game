@@ -60,6 +60,40 @@ export function stage(canvas){
   grass.material.color.set(p.ground).offsetHSL(.01,.08,.105)
   ring.material.color.set(p.sparks);sparks.material.color.set(p.sparks)
  }
+ // Supply a stride only where the take has no lower-body animation.
+ let stride=[],phase=0,weight=0,restY=0
+ function findLegs(clip){
+  stride=[];restY=root.position.y
+  const animated=new Set(clip?.tracks.map(t=>t.name.split('.')[0]))
+  const nodes=new Map()
+  model.traverse(o=>nodes.set(o.name.toLowerCase().replace(/^mixamorig[\W_0-9]*/,''),o))
+  model.updateWorldMatrix(true,true)
+  const inv=actor.getWorldQuaternion(new T.Quaternion()).invert()
+  for(const [side,key] of [['left','l'],['right','r']]){
+   const leg=[nodes.get(side+'upleg')??nodes.get('hip'+key),nodes.get(side+'leg')??nodes.get('knee'+key),nodes.get(side+'foot')??nodes.get('foot'+key)]
+   if(leg.some(o=>!o||animated.has(o.name))||leg[1].parent!==leg[0]||leg[2].parent!==leg[1]){
+    stride=[];return
+   }
+   stride.push(leg.map(joint=>{
+    const world=joint.getWorldQuaternion(new T.Quaternion()).premultiply(inv)
+    const axis=new T.Vector3(1,0,0).applyQuaternion(world.invert())
+    const rest=joint.quaternion.clone(),q=new T.Quaternion()
+    return angle=>joint.quaternion.copy(rest).multiply(q.setFromAxisAngle(axis,angle))
+   }))
+  }
+ }
+ function step(distance,dt){
+  if(!stride.length)return
+  phase+=distance*Math.PI/1.17
+  weight=T.MathUtils.damp(weight,Number(distance>0),20,dt)
+  for(const [i,[thigh,shin,foot]] of stride.entries()){
+   const t=phase+i*Math.PI, swing=Math.max(0,-Math.sin(t))
+   const bend=(.2+.89*swing)*weight
+   const aim=-.62*Math.cos(t)*weight
+   thigh(aim-bend*.5);shin(bend);foot(-aim-bend*.5+.32*swing*weight)
+  }
+  root.position.y=restY+weight*(.01-.054*Math.cos(2*phase))
+ }
  async function load(p,url){
   const gltf=await new GLTFLoader().loadAsync(url)
   if(root){
@@ -74,9 +108,10 @@ export function stage(canvas){
   mixer=new T.AnimationMixer(model)
   action=gltf.animations[0]&&mixer.clipAction(gltf.animations[0])
   if(action)action.setLoop(T.LoopOnce,1).play(),action.clampWhenFinished=true
-  paint(p);resize();reset()
+  findLegs(gltf.animations[0]);paint(p);resize();reset()
  }
  function toggle(on){
+  phase=weight=0;step(0,0)
   keys.clear();game=on;orbit.enabled=!on;score=0;elapsed=0;burst=-10
   target.position.set(.56,.78,-3);target.visible=on
   actor.position.set(0,0,0);actor.rotation.y=on?Math.PI:0
@@ -99,8 +134,13 @@ export function stage(canvas){
   let age
   if(game){
    dir.set(+keys.has('KeyD')-keys.has('KeyA'),0,+keys.has('KeyS')-keys.has('KeyW')).normalize()
+   const x=actor.position.x,z=actor.position.z
    actor.position.addScaledVector(dir,dt*3.6).clampScalar(-10,10)
-   if(dir.lengthSq())actor.rotation.y=Math.atan2(dir.x,dir.z)
+   step(Math.hypot(x-actor.position.x,z-actor.position.z),dt)
+   if(dir.lengthSq()){
+    const yaw=Math.atan2(dir.x,dir.z)-actor.rotation.y
+    actor.rotation.y+=T.MathUtils.clamp(Math.atan2(Math.sin(yaw),Math.cos(yaw)),-dt*13,dt*13)
+   }
    camera.position.copy(actor.position).add(new T.Vector3(0,2.4,4.9))
    camera.lookAt(actor.position.x,.75,actor.position.z-1)
    target.rotation.y=.46*Math.sin(elapsed*2)
