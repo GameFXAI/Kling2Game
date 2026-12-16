@@ -136,8 +136,45 @@ async function open(data){
   })
   $('quality').append(zip)
   const q=document.createElement('p')
-  q.textContent=stats.tracked+' animated bones • '+stats.lost.length+' frames with tracking losses • '+p.take
+  const reviewFrames=new Map()
+  for(const [bone,edge] of Object.entries(p.mapping)){
+   if(!stats.bones[bone]?.usable)continue
+   for(const [i,row] of track.entries()){
+    const points=[edge.from,edge.to]
+    const missing=points.filter(k=>!row.points[k])
+    const est=points.filter(k=>row.estimated?.includes(k))
+    const [a,b]=points.map(k=>row.points[k])
+    if(a&&b&&a[0]===b[0]&&a[1]===b[1])missing.push(edge.to)
+    if(!missing.length&&!est.length)continue
+    const list=reviewFrames.get(i)??new Set()
+    for(const k of [...missing,...est])list.add(k)
+    reviewFrames.set(i,list)
+   }
+  }
+  q.textContent=stats.tracked+' animated bones • '+reviewFrames.size+' frames to review • '+p.take
   $('quality').append(q)
+  if(reviewFrames.size){
+   const jump=document.createElement('button')
+   jump.textContent='Review next gap or estimate →'
+   const frames=[...reviewFrames.keys()].sort((a,b)=>a-b)
+   jump.onclick=()=>{
+    if(game)mode(false)
+    const f=frames.find(n=>n>+$('seek').value)??frames[0]
+    const points=[...reviewFrames.get(f)]
+    seek(f);$('point').value=points[0]
+    note('Last take, frame '+f+' • Missing or estimated: '+points.join(', ')+'. Re-mark visible joints and rebuild.')
+   }
+   $('quality').append(jump)
+  }
+  const details=document.createElement('details'),summary=document.createElement('summary')
+  summary.textContent='Bone coverage'
+  details.append(summary)
+  for(const [bone,stat] of Object.entries(stats.bones)){
+   const row=document.createElement('p')
+   row.textContent=bone+' • '+stat.usable+'/'+stats.frames+' usable • '+stat.estimated+' estimated'
+   details.append(row)
+  }
+  $('quality').append(details)
   for(const [label,file] of [['Clip JSON','take.clip.json'],['Tracking','motion.json'],['Coverage','quality.json']]){
    const link=document.createElement('a');link.textContent=label+' ↓';link.href=folder+file;link.download=file
    $('quality').append(link)
